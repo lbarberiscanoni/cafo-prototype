@@ -1,10 +1,10 @@
 {
   "metadata": {
-    "generated": "2026-11-28T15:17:55.928Z",
+    "generated": "2026-11-29T15:20:17.489Z",
     "sources": {
       "afcars": {
         "source": "AFCARS.xlsx",
-        "generated": "2026-11-28T15:17:50.244Z",
+        "generated": "2026-11-29T15:20:09.029Z",
         "years": [
           2021,
           2022,
@@ -35,7 +35,7 @@
       },
       "sources": {
         "source": "Sources_and_Definitions.xlsx",
-        "generated": "2026-11-28T15:17:50.388Z",
+        "generated": "2026-11-29T15:20:09.254Z",
         "stateCount": 51,
         "statesWithUrl": 49,
         "dataYearDistribution": {
@@ -62,7 +62,7 @@
           "MTE_Metrics_2024.xlsx",
           "MTE_Metrics_2025.xlsx"
         ],
-        "generated": "2026-11-28T15:17:53.023Z",
+        "generated": "2026-11-29T15:20:13.446Z",
         "totalRecords": 6032,
         "stateCount": 51,
         "byYear": {
@@ -92,7 +92,7 @@
       },
       "organizations": {
         "source": "MTE_Master_Data.xlsx",
-        "generated": "2026-11-28T15:17:55.387Z",
+        "generated": "2026-11-29T15:20:16.676Z",
         "organizationCount": 659,
         "networkCount": 31,
         "stats": {

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useRef } from "react";
 import { countyData, stateData, nationalStats, historicalData, stateNameToCode, fmt, fmtPct, fmtCompact, getGeographyLabel, getSourceLabel } from "../real-data.js";
 
 // Assets
@@ -37,13 +37,29 @@ const joinNames = (names) => names.length <= 2
   ? names.join(' and ')
   : `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
 
-// Hover/tap tooltip for church engagement labels. Opens below so it never covers the
-// heading, and shows on focus too, since phones have no hover.
-const ChurchTooltip = ({ children, centered = false }) => (
-  <div role="tooltip" className={`absolute top-full ${centered ? 'left-1/2 -translate-x-1/2' : 'left-0'} mt-2 w-64 p-2 bg-mte-charcoal text-white text-xs text-left rounded shadow-lg opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity pointer-events-none z-20`}>
-    {children}
-  </div>
-);
+// Hover/tap/focus tooltip for church engagement labels (phones have no hover). Opens
+// below the label so it doesn't cover the heading, unless there isn't room below in
+// the viewport (e.g. a label near the bottom of a phone screen); then it opens above.
+const ChurchTip = ({ label, children, centered = false, className = '', ...rest }) => {
+  const ref = useRef(null);
+  const [above, setAbove] = useState(false);
+  const place = () => {
+    const el = ref.current;
+    const tip = el && el.querySelector('[role=tooltip]');
+    if (!tip) return;
+    const r = el.getBoundingClientRect();
+    const h = tip.offsetHeight + 8;
+    setAbove(r.bottom + h > window.innerHeight && r.top - h >= 0);
+  };
+  return (
+    <div ref={ref} tabIndex={0} onMouseEnter={place} onFocus={place} onTouchStart={place} className={`relative group outline-none ${className}`} {...rest}>
+      {label}
+      <div role="tooltip" className={`absolute ${above ? 'bottom-full mb-2' : 'top-full mt-2'} ${centered ? 'left-1/2 -translate-x-1/2' : 'left-0'} w-64 p-2 bg-mte-charcoal text-white text-xs text-left rounded shadow-lg opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity pointer-events-none z-20`}>
+        {children}
+      </div>
+    </div>
+  );
+};
 
 const hasNA = (...values) => values.some(v => v === null || v === undefined);
 
@@ -917,17 +933,20 @@ const MetricView = ({ regionLevel, regionId, onSelectRegion }) => {
                         return (
                           <div key={key} className="flex items-center gap-3 text-left" data-testid="church-engagement-item">
                             <span className="text-xl md:text-2xl font-black text-mte-blue">{fmt(count)}</span>
-                            <div tabIndex={0} className="relative group outline-none max-w-[13rem]">
-                              <span className="text-sm text-mte-charcoal font-lato border-b border-dotted border-mte-charcoal cursor-help">
-                                {count === 1 ? 'Church' : 'Churches'} Engaged in {label}
-                              </span>
-                              <ChurchTooltip centered>
-                                <div>{description}</div>
-                                {providers.length > 0 && (
-                                  <div className="mt-1" data-testid="church-engagement-providers">Data provided by: {joinNames(providers)}.</div>
-                                )}
-                              </ChurchTooltip>
-                            </div>
+                            <ChurchTip
+                              centered
+                              className="max-w-[13rem]"
+                              label={
+                                <span className="text-sm text-mte-charcoal font-lato border-b border-dotted border-mte-charcoal cursor-help">
+                                  {count === 1 ? 'Church' : 'Churches'} Engaged in {label}
+                                </span>
+                              }
+                            >
+                              <div>{description}</div>
+                              {providers.length > 0 && (
+                                <div className="mt-1" data-testid="church-engagement-providers">Data provided by: {joinNames(providers)}.</div>
+                              )}
+                            </ChurchTip>
                           </div>
                         );
                       })}
@@ -940,10 +959,14 @@ const MetricView = ({ regionLevel, regionId, onSelectRegion }) => {
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-left">
                         {missing.map(({ key, label, description }) => (
-                          <div key={key} tabIndex={0} className="relative group outline-none justify-self-start" data-testid="church-engagement-missing">
-                            <span className="text-sm text-mte-charcoal font-lato border-b border-dotted border-mte-charcoal cursor-help">{label}</span>
-                            <ChurchTooltip>{description}</ChurchTooltip>
-                          </div>
+                          <ChurchTip
+                            key={key}
+                            className="justify-self-start"
+                            data-testid="church-engagement-missing"
+                            label={<span className="text-sm text-mte-charcoal font-lato border-b border-dotted border-mte-charcoal cursor-help">{label}</span>}
+                          >
+                            {description}
+                          </ChurchTip>
                         ))}
                       </div>
                     </div>

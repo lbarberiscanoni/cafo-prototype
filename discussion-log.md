@@ -18,3 +18,9 @@ Done (uncommitted at time of writing; checked on the local dev server, not deplo
   definition plus "Data provided by: …". Missing categories are listed under "Church
   engagement data not available for the following metrics" (3 columns, definitions on hover).
   The old "Source: Church engagement data reported to CAFO…" line was removed, as in the mockup.
+
+Pre-push review (independent Codex verifier, local build of e4b356fb): FAIL on one Major. On a
+375×812 phone, a church metric tooltip opened near the bottom of the screen pushed the new
+"Data provided by" line below the fold (Fulton County, GA, Care Sharing). Fix: church tooltips
+open above the label when there isn't room below in the viewport. All other checks passed
+(centering, provider names reconciled with the workbook, region roll-ups, no regressions).

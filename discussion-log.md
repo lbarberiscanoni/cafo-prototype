@@ -30,3 +30,13 @@ placed above its label kept that placement while the user scrolled, so it could 
 top). Fix: while a tooltip is open it re-checks its placement on scroll and resize. Also noted
 (pre-existing, not changed): the red "Some data is missing for your county" link says "county"
 on region pages such as Washington Region 4.
+
+Replay of 2e07f092 (independent Codex verifier, exact local build): all checks PASS, including
+both phone tooltip cases. Verdict UNVERIFIED (NEEDS_PREVIEW) only because the project has no
+preview deployment (Vercel deploys production from main). Pre-existing Minors noted, not
+changed: Escape doesn't dismiss a focused tooltip; "your county" wording on region pages;
+15 workbook geography names don't match a metrics record (e.g. "sheyboygan, WI").
+Evidence (private, outside Git): /Users/lbarberiscanoni/.claude/private/pre-push-review/foster-care-app-20261202T051334Z
+Status: pushed to main 2026-12-01 (see next line).
+2026-12-01: Lorenzo approved pushing to main with a live check right after, knowing the review
+verdict was UNVERIFIED (NEEDS_PREVIEW) only for lack of a preview deployment.

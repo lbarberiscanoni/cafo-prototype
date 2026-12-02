@@ -1,5 +1,4 @@
 import React, { useState, useCallback, useMemo } from "react";
-import realDataJson from "../data/real-data.json";
 import { countyData, stateData, nationalStats, historicalData, stateNameToCode, fmt, fmtPct, fmtCompact, getGeographyLabel, getSourceLabel } from "../real-data.js";
 
 // Assets
@@ -32,7 +31,19 @@ const CHURCH_ENGAGEMENT_CATEGORIES = [
   { key: "Care Sharing", label: "Care Sharing", description: "Connecting tangible needs with tangible resources to give" },
 ];
 const CHURCH_ENGAGEMENT_LEARN_MORE_URL = "https://cafo.org/morethanenough/puzzle/";
-const CHURCH_ENGAGEMENT_YEAR = realDataJson.metadata?.enrichment?.churchEngagement?.year || null;
+
+// "A", "A and B", "A, B, and C"
+const joinNames = (names) => names.length <= 2
+  ? names.join(' and ')
+  : `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+
+// Hover/tap tooltip for church engagement labels. Opens below so it never covers the
+// heading, and shows on focus too, since phones have no hover.
+const ChurchTooltip = ({ children, centered = false }) => (
+  <div role="tooltip" className={`absolute top-full ${centered ? 'left-1/2 -translate-x-1/2' : 'left-0'} mt-2 w-64 p-2 bg-mte-charcoal text-white text-xs text-left rounded shadow-lg opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity pointer-events-none z-20`}>
+    {children}
+  </div>
+);
 
 const hasNA = (...values) => values.some(v => v === null || v === undefined);
 
@@ -227,6 +238,7 @@ const MetricView = ({ regionLevel, regionId, onSelectRegion }) => {
           churchesProvidingSupport: county.churchesProvidingSupport,
           supportPercentage: county.supportPercentage,
           churchEngagement: county.churchEngagement || null,
+          churchEngagementProviders: county.churchEngagementProviders || null,
           state: county.state,
           sourceAgency: stateData[county.state?.toLowerCase().replace(/\s+/g, '-')]?.sourceAgency || null,
           sourceUrl: stateData[county.state?.toLowerCase().replace(/\s+/g, '-')]?.sourceUrl || null,
@@ -892,38 +904,54 @@ const MetricView = ({ regionLevel, regionId, onSelectRegion }) => {
         <section className="max-w-7xl mx-auto px-4 mb-6">
           <div className="bg-white rounded-2xl shadow-mte-card px-6 py-6 text-center">
             <h3 className="text-2xl font-nexa text-mte-black mb-6">Church Engagement</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 text-left">
-              {CHURCH_ENGAGEMENT_CATEGORIES.map(({ key, label, description }) => {
-                const count = data.churchEngagement?.[key];
-                const hasCount = count != null;
-                return (
-                  <div key={key} className="flex items-center gap-3" data-testid="church-engagement-item">
-                    {/* Tooltips open below (so they never cover the heading) and also show on
-                        tap/focus, since phones have no hover. */}
-                    <div tabIndex={0} className="relative group flex-shrink-0 w-12 text-right outline-none">
-                      <span className="text-xl md:text-2xl font-black text-mte-blue">{hasCount ? fmt(count) : '--'}</span>
-                      {!hasCount && (
-                        <div role="tooltip" className="absolute top-full left-0 mt-2 w-56 p-2 bg-mte-charcoal text-white text-xs text-left rounded shadow-lg opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity pointer-events-none z-20">
-                          Church Engagement Data not yet collected
-                        </div>
-                      )}
+            {(() => {
+              const available = CHURCH_ENGAGEMENT_CATEGORIES.filter(({ key }) => data.churchEngagement?.[key] != null);
+              const missing = CHURCH_ENGAGEMENT_CATEGORIES.filter(({ key }) => data.churchEngagement?.[key] == null);
+              return (
+                <>
+                  {available.length > 0 && (
+                    <div className="flex flex-wrap justify-center gap-x-10 gap-y-4">
+                      {available.map(({ key, label, description }) => {
+                        const count = data.churchEngagement[key];
+                        const providers = data.churchEngagementProviders?.[key] || [];
+                        return (
+                          <div key={key} className="flex items-center gap-3 text-left" data-testid="church-engagement-item">
+                            <span className="text-xl md:text-2xl font-black text-mte-blue">{fmt(count)}</span>
+                            <div tabIndex={0} className="relative group outline-none max-w-[13rem]">
+                              <span className="text-sm text-mte-charcoal font-lato border-b border-dotted border-mte-charcoal cursor-help">
+                                {count === 1 ? 'Church' : 'Churches'} Engaged in {label}
+                              </span>
+                              <ChurchTooltip centered>
+                                <div>{description}</div>
+                                {providers.length > 0 && (
+                                  <div className="mt-1" data-testid="church-engagement-providers">Data provided by: {joinNames(providers)}.</div>
+                                )}
+                              </ChurchTooltip>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                    <div tabIndex={0} className="relative group outline-none">
-                      <span className="text-sm text-mte-charcoal font-lato border-b border-dotted border-mte-charcoal cursor-help">
-                        {count === 1 ? 'Church' : 'Churches'} Engaged in {label}
-                      </span>
-                      <div role="tooltip" className="absolute top-full left-0 mt-2 w-64 p-2 bg-mte-charcoal text-white text-xs text-left rounded shadow-lg opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity pointer-events-none z-20">
-                        {description}
+                  )}
+                  {missing.length > 0 && (
+                    <div className={available.length > 0 ? 'mt-6 pt-6 border-t border-gray-200 max-w-4xl mx-auto' : 'max-w-4xl mx-auto'}>
+                      <div className="text-sm font-lato font-bold text-mte-charcoal mb-3">
+                        Church engagement data not available for the following metrics
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-left">
+                        {missing.map(({ key, label, description }) => (
+                          <div key={key} tabIndex={0} className="relative group outline-none justify-self-start" data-testid="church-engagement-missing">
+                            <span className="text-sm text-mte-charcoal font-lato border-b border-dotted border-mte-charcoal cursor-help">{label}</span>
+                            <ChurchTooltip>{description}</ChurchTooltip>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  )}
+                </>
+              );
+            })()}
             <div className="mt-6 text-center space-y-1">
-              <div className="text-xs text-mte-charcoal font-lato">
-                Source: Church engagement data reported to CAFO by partner organizations{CHURCH_ENGAGEMENT_YEAR ? ` (${CHURCH_ENGAGEMENT_YEAR})` : ''}
-              </div>
               <div>
                 <a href={CHURCH_ENGAGEMENT_LEARN_MORE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-lato text-mte-blue hover:text-mte-blue-80 underline transition-colors">
                   Learn more about the church engagement categories

@@ -335,6 +335,8 @@ Object.entries(realDataJson.states).forEach(([abbrev, state]) => {
       coordinates: county.coordinates || null,
       // Churches engaged per MTE puzzle piece ({ "Wrap-around Support": 12, ... }), null if none reported
       churchEngagement: county.churchEngagement || null,
+      // Data providers per puzzle piece ({ "Wrap-around Support": ["CarePortal", "Foster the City"] })
+      churchEngagementProviders: county.churchEngagementProviders || null,
       // Average time from termination of parental rights to finalized adoption (months)
       avgMonthsToAdoption: county.monthsToAdoption ?? null,
       // Fields not in new data - set to null

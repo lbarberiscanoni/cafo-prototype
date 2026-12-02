@@ -12,7 +12,8 @@
  * count as "Wrap-around Support", the same way the Summary tab counts them.
  *
  * Input: MTE_Church_Involvement.xlsx
- * Output: church-engagement.json
+ * Output: church-engagement.json (counts per county and piece, plus `providers`:
+ *         which data providers reported each county and piece)
  *
  * Usage: node parse-church-engagement.js [input_file] [output_file]
  */
@@ -37,6 +38,14 @@ const PUZZLE_PIECES = [
 ];
 const DEFAULT_PIECE = 'Wrap-around Support';
 
+// Display names for the sheet's "Data Provider Name" values, used to credit providers
+// on the county card ("Data provided by: CarePortal and Foster the City").
+const PROVIDER_NAMES = { ftc: 'Foster the City' };
+const providerName = (raw) => {
+  const name = raw ? String(raw).trim() : '';
+  return name ? (PROVIDER_NAMES[name.toLowerCase()] || name) : null;
+};
+
 // Tolerate spelling/case variants ("Wrap-Around Support", "CareSharing", "and" for "&").
 const pieceKey = (s) => String(s).toLowerCase().replace(/&/g, 'and').replace(/[^a-z]/g, '');
 const PIECE_LOOKUP = Object.fromEntries(PUZZLE_PIECES.map(p => [pieceKey(p), p]));
@@ -57,6 +66,7 @@ function parse(inputPath, outputPath) {
 
   const rows = XLSX.utils.sheet_to_json(sheet, { defval: null });
   const counties = {}; // { ST: { County: { piece: count } } }
+  const providers = {}; // { ST: { County: { piece: [provider, ...] } } }
   const skipped = [];
   let year = null;
 
@@ -76,6 +86,14 @@ function parse(inputPath, outputPath) {
     counties[state] = counties[state] || {};
     counties[state][county] = counties[state][county] || {};
     counties[state][county][piece] = (counties[state][county][piece] || 0) + count;
+
+    const provider = providerName(row['Data Provider Name']);
+    if (provider) {
+      providers[state] = providers[state] || {};
+      providers[state][county] = providers[state][county] || {};
+      const list = (providers[state][county][piece] = providers[state][county][piece] || []);
+      if (!list.includes(provider)) list.push(provider);
+    }
   }
 
   const countyCount = Object.values(counties).reduce((n, s) => n + Object.keys(s).length, 0);
@@ -88,6 +106,7 @@ function parse(inputPath, outputPath) {
       countyCount
     },
     counties,
+    providers,
     skipped
   };
 

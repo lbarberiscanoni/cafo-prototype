@@ -289,6 +289,8 @@ function mergeChurchEngagement(states, churchData, countyToRegionMappings = {}) 
       return targets;
     };
     const byGeo = {};
+    const providersByGeo = {}; // { geo: { piece: [provider, ...] } }
+    const countyProviders = churchData.providers?.[abbrev] || {};
     for (const [countyName, pieces] of Object.entries(churchCounties)) {
       const key = churchMatchKey(countyName);
       // Virginia-style independent cities: "Lynchburg City" is "Lynchburg" in the metrics.
@@ -303,12 +305,18 @@ function mergeChurchEngagement(states, churchData, countyToRegionMappings = {}) 
         for (const [piece, count] of Object.entries(pieces)) {
           byGeo[target][piece] = (byGeo[target][piece] || 0) + count;
         }
+        for (const [piece, names] of Object.entries(countyProviders[countyName] || {})) {
+          providersByGeo[target] = providersByGeo[target] || {};
+          const list = (providersByGeo[target][piece] = providersByGeo[target][piece] || []);
+          for (const name of names) if (!list.includes(name)) list.push(name);
+        }
       }
     }
 
     for (const [norm, pieces] of Object.entries(byGeo)) {
       for (const rec of recordsByKey[norm]) {
         rec.churchEngagement = pieces;
+        if (providersByGeo[norm]) rec.churchEngagementProviders = providersByGeo[norm];
         stats.matchedRecords++;
       }
     }

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useRef } from "react";
+import React, { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { countyData, stateData, nationalStats, historicalData, stateNameToCode, fmt, fmtPct, fmtCompact, getGeographyLabel, getSourceLabel } from "../real-data.js";
 
 // Assets
@@ -43,16 +43,33 @@ const joinNames = (names) => names.length <= 2
 const ChurchTip = ({ label, children, centered = false, className = '', ...rest }) => {
   const ref = useRef(null);
   const [above, setAbove] = useState(false);
-  const place = () => {
+  const [open, setOpen] = useState(false);
+  const place = useCallback(() => {
     const el = ref.current;
     const tip = el && el.querySelector('[role=tooltip]');
     if (!tip) return;
     const r = el.getBoundingClientRect();
     const h = tip.offsetHeight + 8;
     setAbove(r.bottom + h > window.innerHeight && r.top - h >= 0);
+  }, []);
+  // While open, keep re-placing it as the page scrolls or resizes (an open tooltip
+  // that fit above the label may no longer fit there once the label moves up).
+  useEffect(() => {
+    if (!open) return undefined;
+    window.addEventListener('scroll', place, { passive: true });
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place);
+      window.removeEventListener('resize', place);
+    };
+  }, [open, place]);
+  const show = () => { place(); setOpen(true); };
+  const hide = () => {
+    if (ref.current && (ref.current.matches(':hover') || ref.current === document.activeElement)) return;
+    setOpen(false);
   };
   return (
-    <div ref={ref} tabIndex={0} onMouseEnter={place} onFocus={place} onTouchStart={place} className={`relative group outline-none ${className}`} {...rest}>
+    <div ref={ref} tabIndex={0} onMouseEnter={show} onFocus={show} onTouchStart={show} onMouseLeave={hide} onBlur={hide} className={`relative group outline-none ${className}`} {...rest}>
       {label}
       <div role="tooltip" className={`absolute ${above ? 'bottom-full mb-2' : 'top-full mt-2'} ${centered ? 'left-1/2 -translate-x-1/2' : 'left-0'} w-64 p-2 bg-mte-charcoal text-white text-xs text-left rounded shadow-lg opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity pointer-events-none z-20`}>
         {children}

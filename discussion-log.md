@@ -24,3 +24,9 @@ Pre-push review (independent Codex verifier, local build of e4b356fb): FAIL on o
 "Data provided by" line below the fold (Fulton County, GA, Care Sharing). Fix: church tooltips
 open above the label when there isn't room below in the viewport. All other checks passed
 (centering, provider names reconciled with the workbook, region roll-ups, no regressions).
+
+Replay of a4dbc3ac: the bottom-of-screen case passed; one Minor remained (an open tooltip
+placed above its label kept that placement while the user scrolled, so it could slide off the
+top). Fix: while a tooltip is open it re-checks its placement on scroll and resize. Also noted
+(pre-existing, not changed): the red "Some data is missing for your county" link says "county"
+on region pages such as Washington Region 4.
